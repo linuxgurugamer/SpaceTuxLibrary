@@ -16,3 +16,7 @@ copy /Y "%1%2" "%GAMEDATA%\%GAMEDIR%\Plugins"
 copy /Y %VERSIONFILE% %GAMEDATA%\%GAMEDIR%
 echo %1
 echo %2
+echo %3
+
+ rem pause
+exit

@@ -196,3 +196,6 @@ ChangeLog
 0.0.9.1
 	SpaceTuxUtility 1.0.3
 		Fixed the ApprootPath to return the correct path, fixes some logspam
+
+0.0.10.0
+	Added EngineRatioScanner

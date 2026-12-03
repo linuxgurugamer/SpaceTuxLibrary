@@ -69,17 +69,9 @@
     <PreBuildEvent>"$(DevEnvDir)\texttransform.exe" "$(ProjectDir)AssemblyVersion.tt"</PreBuildEvent>
   </PropertyGroup>
   <PropertyGroup>
-    <PostBuildEvent>
+    <PostBuildEvent>cd /d "D:\github\KSP-1-Mods\SpaceTuxLibrary"
 
-
-
-
-
-start /D D:\Users\jbb\github\KSP-1-Mods\SpaceTuxLibrary /WAIT D:\github\KSP-1-Mods\SpaceTuxLibrary\copyDLLtoPlugins.bat $(TargetDir) $(TargetFileName) $(TargetName)
-
-
-
-
+call copyDLLtoPlugins.bat "$(TargetDir)" "$(TargetFileName)" "$(ProjectName)"
 </PostBuildEvent>
   </PropertyGroup>
 </Project>

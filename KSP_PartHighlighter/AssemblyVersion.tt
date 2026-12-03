@@ -33,7 +33,7 @@
 	//
 	// Update the following with the name of the .version file which is in the root directory
 	//
-	string versionfile = RootDirectory + "KSPPartHighlighter.version";
+	string versionfile = RootDirectory + "KSP_PartHighlighter.version";
 
 
 	if (!File.Exists(versionfile))

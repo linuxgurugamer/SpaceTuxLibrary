@@ -37,6 +37,7 @@
 2:KSP_Log,KSP_Log/KSP_Log.csproj,KSPLog.version,GameData/SpaceTuxLibrary/Plugins
 2:ButtonManager,ButtonManager/ButtonManager.csproj,ButtonManager.version,GameData/SpaceTuxLibrary/Plugins
 2:VesselModuleSave,VesselModuleSave/VesselModuleSave.csproj,VesselModuleSave.version,GameData/SpaceTuxLibrary/Plugins
+2:EngineRatioScanner,EngineRatioScanner/EngineRatioScanner.csproj,EngineRatioScanner.version,GameData/SpaceTuxLibrary/Plugins
 
 # 3:SOURCEFILE, DESTDIR
 3:SpaceTuxLibrary.version,GameData/SpaceTuxLibrary

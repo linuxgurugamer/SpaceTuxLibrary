@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.14.36212.18 d17.14
+# Visual Studio Version 18
+VisualStudioVersion = 18.12.12412.261 stable
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KSP_ColorPicker", "KSP_ColorPicker\KSP_ColorPicker.csproj", "{AC1CCB95-383D-468A-A659-7161117F8A8F}"
 	ProjectSection(ProjectDependencies) = postProject
@@ -20,10 +20,11 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 		copyDLLtoPlugins.bat = copyDLLtoPlugins.bat
 		deploy.bat = deploy.bat
 		GameData\SpaceTuxLibrary\Localization\en-us.cfg = GameData\SpaceTuxLibrary\Localization\en-us.cfg
+		EngineRatioScanner.version = EngineRatioScanner.version
 		jenkins.txt = jenkins.txt
 		KSPColorPicker.version = KSPColorPicker.version
-		KSPLog.version = KSPLog.version
-		KSPPartHighlighter.version = KSPPartHighlighter.version
+		KSP_Log.version = KSP_Log.version
+		KSP_PartHighlighter.version = KSP_PartHighlighter.version
 		License.md = License.md
 		ReadMe.md = ReadMe.md
 		SpaceTuxLibrary.version = SpaceTuxLibrary.version
@@ -52,6 +53,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpaceTuxUtility", "Utility\SpaceTuxUtility.csproj", "{44B140F8-7FD0-414B-ADC5-FE924AD06454}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VesselModuleSave", "VesselModuleSave\VesselModuleSave.csproj", "{D5608037-2C1D-45F1-9C17-051E3417E644}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EngineRatioScanner", "EngineRatioScanner\EngineRatioScanner.csproj", "{A1E2255B-3349-4DD0-8F8A-DF17513CD8A1}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -87,6 +90,10 @@ Global
 		{D5608037-2C1D-45F1-9C17-051E3417E644}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D5608037-2C1D-45F1-9C17-051E3417E644}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D5608037-2C1D-45F1-9C17-051E3417E644}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A1E2255B-3349-4DD0-8F8A-DF17513CD8A1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A1E2255B-3349-4DD0-8F8A-DF17513CD8A1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A1E2255B-3349-4DD0-8F8A-DF17513CD8A1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A1E2255B-3349-4DD0-8F8A-DF17513CD8A1}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
