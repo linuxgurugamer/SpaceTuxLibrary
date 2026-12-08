@@ -14,7 +14,7 @@ using System.Linq;
 using System.Reflection;
 using UnityEngine;
 
-namespace ButtonManager
+namespace EngineRatioScanner
 {
     [KSPAddon(KSPAddon.Startup.Instantly, true)]
     internal class Startup : MonoBehaviour
@@ -41,7 +41,7 @@ namespace ButtonManager
     internal class InstallChecker : MonoBehaviour
     {
         internal const string FOLDER = "SpaceTuxLibrary";
-        private const string MODNAME = "Button Manager";
+        private const string MODNAME = "EngineRatioScanner";
         private const string FOLDERNAME = FOLDER;
         private const string EXPECTEDPATH = FOLDERNAME + "/Plugins";
 

@@ -199,3 +199,6 @@ ChangeLog
 
 0.0.10.0
 	Added EngineRatioScanner
+
+0.0.10.1
+	Fixed InstallChecker for the EngineRatioScanner, was not reporting the correct module name
