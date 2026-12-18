@@ -108,11 +108,11 @@ namespace KSP_Log
             // OK to ignore errors if they don't exist
             //
 
-            if (normalizedRootPath == "")
+            if (string.IsNullOrEmpty(normalizedRootPath))
             {
                 //normalizedRootPath = AppDomain.CurrentDomain.BaseDirectory;
                 normalizedRootPath = SpaceTuxUtility.AppRootPath.Path;
-                if (normalizedRootPath != null)
+                if (!string.IsNullOrEmpty(normalizedRootPath))
                 {
                     logsDirPath = Path.Combine(normalizedRootPath, "Logs", "SpaceTux");
                 }
@@ -122,6 +122,8 @@ namespace KSP_Log
                     return;
                 }
             }
+            if (string.IsNullOrEmpty(logsDirPath))
+                return;
             Directory.CreateDirectory(logsDirPath);
             if (!FirstDelete)
             {
@@ -147,10 +149,8 @@ namespace KSP_Log
         }
         void WriteStream(LEVEL level, string str)
         {
-            if (writer == null)
-            {
-                setTitle(null); // this will set title to a default value and open the writer
-            }
+            // The constructors always call setTitle; if the writer is still null the log file could not be created.
+            // Calling setTitle(null) here, as before, would silently rename this log to "Default".
             if (writer != null)
             {
                 string timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff");
@@ -168,8 +168,8 @@ namespace KSP_Log
             if (title == "" || title == null)
                 title = "Default";
             PREFIX = title + ": ";
-            if (writer != null)
-                writer.Close();
+            // Do not close the current writer: it is shared (allWriters) with every other Log that uses the same title
+            writer = null;
             VerifyLogPath();
 
             #region NO_LOCALIZATION
