@@ -236,12 +236,37 @@ namespace KSP_PartHighlighter
             }
         }
 
+        /// <summary>
+        /// Index of the entry for this part, or -1. A part is matched on its persistentId, because KSP replaces
+        /// the Part objects (with the same persistentId) when a vessel is rebuilt, for example after a quickload.
+        /// </summary>
+        int IndexOfPart(int id, Part part)
+        {
+            if ((object)part == null)
+                return -1;
+            List<Part> parts = hPartsLists[id].highlightParts;
+            for (int i = parts.Count - 1; i >= 0; i--)
+            {
+                // A destroyed Part still has its persistentId, so (object) skips only real null entries
+                if ((object)parts[i] == null)
+                    continue;
+                if (ReferenceEquals(parts[i], part) || parts[i].persistentId == part.persistentId)
+                    return i;
+            }
+            return -1;
+        }
+
         bool ListContainsPart(int id, Part part)
         {
-            for (int i = hPartsLists[id].highlightParts.Count - 1; i >= 0; i--)
-                if (hPartsLists[id].highlightParts[i].persistentId == part.persistentId)
-                    return true;
-            return false;
+            return IndexOfPart(id, part) >= 0;
+        }
+
+        /// <summary>
+        /// Removes parts that Unity has destroyed (vessel rebuilt, part removed in the editor) from the list
+        /// </summary>
+        static void RemoveDestroyedParts(HighlightParts hp)
+        {
+            hp.highlightParts.RemoveAll(p => p == null);
         }
         /// <summary>
         /// Return true if valid id and part is in the partlist
@@ -299,22 +324,19 @@ namespace KSP_PartHighlighter
             if (!CheckInit(id))
                 return false;
 
-            if (ListContainsPart(id, part))
+            int index = IndexOfPart(id, part);
+            if (index >= 0)
             {
+                // Remove the entry that was found, which can be an older Part object with the same persistentId
+                hPartsLists[id].highlightParts.RemoveAt(index);
                 try
                 {
-                    part.SetHighlightDefault();
-                    part.SetHighlight(false, false);
-                    Highlighter highlighter = part.highlighter;
-                    part.highlighter.ConstantOff();
-                    part.highlighter.SeeThroughOff();
-                    hPartsLists[id].highlightParts.Remove(part);
+                    UnhighlightPart(part);
                     return true;
                 }
                 catch (Exception ex)
                 {
-                    Log.Error("DisablePartHighlighting: " + ex.Message + " on part, removing part from highlight list");
-                    hPartsLists[id].highlightParts.Remove(part);
+                    Log.Error("DisablePartHighlighting: " + ex.Message + " on part, part removed from highlight list");
                     return false;
                 }
             }
@@ -351,6 +373,7 @@ namespace KSP_PartHighlighter
             // Copy the values: a list can be destroyed by a mod while we are busy, and the ids are not 0..Count-1
             foreach (var hp in hPartsLists.Values.ToArray())
             {
+                RemoveDestroyedParts(hp);
                 if (HighLogic.LoadedScene == hp.loadedScene && !hp.alwaysOn && !hp.pause)
                 {
                     if (Time.realtimeSinceStartup - hp.lastTimechange >= hp.interval)
