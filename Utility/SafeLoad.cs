@@ -63,7 +63,7 @@ namespace SpaceTuxUtility
                 //Log.Info("SafeLoad float, node missing value: " + value + ", oldvalue: " + oldvalue);
                 return oldvalue;
             }
-            try { return float.Parse(node.GetValue(value)); }
+            try { return float.Parse(node.GetValue(value), System.Globalization.CultureInfo.InvariantCulture); }
             catch { return oldvalue; }
         }
 
@@ -74,7 +74,7 @@ namespace SpaceTuxUtility
                 //Log.Info("SafeLoad double, node missing value: " + value + ", oldvalue: " + oldvalue);
                 return oldvalue;
             }
-            try { return Double.Parse(node.GetValue(value)); }
+            try { return Double.Parse(node.GetValue(value), System.Globalization.CultureInfo.InvariantCulture); }
             catch { return oldvalue; }
         }
 
