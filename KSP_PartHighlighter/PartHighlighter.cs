@@ -34,7 +34,8 @@ namespace KSP_PartHighlighter
             internal Color highlightC = XKCDColors.Black;
             internal Color edgeHighlightColor = XKCDColors.Black;
             internal bool highlightActive = false;
-            internal int highlightedParts = 0;
+            // True while the parts of this list are highlighted by HighlightPartsOn
+            internal bool partsHighlighted = false;
             internal List<Part> highlightParts;
         }
 
@@ -276,10 +277,13 @@ namespace KSP_PartHighlighter
             {
                 if (ListContainsPart(id, part))
                     return false;
-                hPartsLists[id].highlightParts.Add(part);
+                HighlightParts hp = hPartsLists[id];
+                hp.highlightParts.Add(part);
 
-                if (hPartsLists[id].alwaysOn)
-                    HighlightPartsOn(hPartsLists[id]);
+                if (hp.alwaysOn)
+                    HighlightPartsOn(hp);
+                else if (hp.partsHighlighted)
+                    HighlightPart(hp, part); // the list is in its 'on' phase: light up the new part as well
             }
             return true;
         }
@@ -379,57 +383,60 @@ namespace KSP_PartHighlighter
             return true;
         }
 
+        static void UnhighlightPart(Part part)
+        {
+            part.SetHighlightDefault();
+            part.SetHighlight(false, false);
+            part.highlighter.ConstantOff();
+            part.highlighter.SeeThroughOff();
+        }
+
+        /// <summary>
+        /// Highlights one part of the list; a part that cannot be highlighted (destroyed) is removed from the list
+        /// </summary>
+        void HighlightPart(HighlightParts hp, Part part)
+        {
+            try
+            {
+                part.SetHighlightColor(hp.highlightC);
+                part.highlighter.ConstantOn(hp.edgeHighlightColor);
+                part.highlighter.SeeThroughOn();
+            }
+            catch (Exception ex)
+            {
+                Log.Error("HighlightPartsOn: " + ex.Message + " on part, removing part from highlight list");
+                hp.highlightParts.Remove(part);
+            }
+        }
+
         void HighlightPartsOn(HighlightParts hp)
         {
             if (hp.highlightActive)
             {
                 for (int i = hp.highlightParts.Count - 1; i >= 0; i--)
-                {
-                    Part part = hp.highlightParts[i];
-
-                    try
-                    {
-                        hp.highlightedParts++;
-                        part.SetHighlightColor(hp.highlightC);
-                        part.highlighter.ConstantOn(hp.edgeHighlightColor);
-                        part.highlighter.SeeThroughOn();
-                    }
-                    catch (Exception ex)
-                    {
-                        Log.Error("HighlightPartsOn: " + ex.Message + " on part, removing part from highlight list");
-                        hp.highlightParts.Remove(part);
-                    }
-                }
-
+                    HighlightPart(hp, hp.highlightParts[i]);
+                hp.partsHighlighted = true;
             }
         }
 
         void HighlightPartsOff(HighlightParts hp)
         {
-            if (hp.highlightedParts > 0)
+            if (hp.partsHighlighted)
             {
                 for (int i = hp.highlightParts.Count - 1; i >= 0; i--)
                 {
+                    Part part = hp.highlightParts[i];
                     try
                     {
-                        hp.highlightedParts--;
-                        hp.highlightParts[i].SetHighlightDefault();
-                        hp.highlightParts[i].SetHighlight(false, false);
-                        Highlighter highlighter = hp.highlightParts[i].highlighter;
-                        hp.highlightParts[i].highlighter.ConstantOff();
-                        hp.highlightParts[i].highlighter.SeeThroughOff();
+                        UnhighlightPart(part);
                     }
                     catch (Exception ex)
                     {
                         Log.Error("HighlightPartsOff: " + ex.Message + " on part, removing part from highlight list");
-                        hp.highlightParts.Remove(hp.highlightParts[i]);
+                        hp.highlightParts.Remove(part);
                     }
                 }
-                if (hp.highlightedParts < 0)
-                {
-                    Log.Error("Too many parts unhighlighted");
-                    hp.highlightedParts = 0;
-                }
+                hp.partsHighlighted = false;
             }
         }
     }
