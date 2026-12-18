@@ -20,8 +20,8 @@ namespace ButtonManager
 
         static Texture2D upArrow = null;
         static Texture2D downArrow = null;
-        internal GUIContent upContent;
-        internal GUIContent downContent;
+        static GUIContent upContent;
+        static GUIContent downContent;
 
         void Start()
         {
@@ -45,9 +45,6 @@ namespace ButtonManager
                 else
                     downContent = new GUIContent(Localizer.Format("#LOC_SpaceTuxLib_1"), null, "");
             }
-            #region NO_LOCALIZATION
-            InvokeRepeating("CheckButtons", 0f, 1f);
-            #endregion
             StartCoroutine(CheckButtons());
         }
 
@@ -139,6 +136,7 @@ namespace ButtonManager
                     buttonStyleDown.margin = new RectOffset(0, 0, 0, 0);
                     buttonStyleDown.margin.left = buttonStyleUp.margin.left;
                     //buttonStyleDown.border = new RectOffset(0, 0, 0, 0);
+                    styleInitted = true;
                 }
                 GUI.skin = HighLogic.Skin;
 
@@ -196,12 +194,12 @@ namespace ButtonManager
                         GUILayout.BeginHorizontal();
                         GUILayout.Label(bdd.modDisplayName + ":" + bdd.userPriority);
                         GUILayout.BeginVertical();
-                        if (GUILayout.Button(upArrow, buttonStyleUp, GUILayout.Width(butW)))
+                        if (GUILayout.Button(upContent, buttonStyleUp, GUILayout.Width(butW)) && bdd.userPriority < ModDelegateDefinition.MAX_USER_PRIORITY)
                         {
                             bdd.userPriority++;
                             resortNeeded = true;
                         }
-                        if (GUILayout.Button(downArrow, buttonStyleDown, GUILayout.Width(butW)))
+                        if (GUILayout.Button(downContent, buttonStyleDown, GUILayout.Width(butW)) && bdd.userPriority > ModDelegateDefinition.MIN_USER_PRIORITY)
                         {
                             bdd.userPriority--;
                             resortNeeded = true;
