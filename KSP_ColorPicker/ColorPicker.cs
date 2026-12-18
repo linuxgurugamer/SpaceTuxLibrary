@@ -183,13 +183,11 @@ namespace KSPColorPicker
                     break;
                 }
             }
-            if (settings != null && curTextureNum != null)
-                settings.Save((int)curTextureNum);
             if (!rc)
             {
                 Log.Error("Unable to load ColorPicker image");
                 CloseAndDestroy();
-
+                return;
             }
             colorPicker.Apply();
             displayPicker = colorPicker;
@@ -200,11 +198,18 @@ namespace KSPColorPicker
                 textureHeight = Math.Min(400, colorPicker.height);
             }
 #endif
-            if (!useDefinedPosition)
+            if (windowInitialized)
+            {
+                // Reloading after a texture change: keep the window where the user put it
+                positionLeft = (int)_windowPos.x;
+                positionTop = (int)_windowPos.y;
+            }
+            else if (!useDefinedPosition)
             {
                 positionLeft = (Screen.width / 2) - (textureWidth / 2);
                 positionTop = (Screen.height / 2) - (textureHeight / 2);
             }
+            windowInitialized = true;
             saturationTexture = new Texture2D(20, textureHeight);
             SetSaturationTexture(Color.black);
 
@@ -236,6 +241,7 @@ namespace KSPColorPicker
         }
 
         bool reloadTexture = false;
+        bool windowInitialized = false;
         void OnGUI()
         {
             if (UseKSPskin)
@@ -247,7 +253,12 @@ namespace KSPColorPicker
             if (!showPicker) return;
             if (reloadTexture)
             {
+                reloadTexture = false;
                 LoadAndInitTexture();
+                // Remember the texture the user picked with the < and > buttons
+                if (settings != null && curTextureNum != null)
+                    settings.Save((int)curTextureNum);
+                if (!showPicker) return;
             }
             _windowPos = ClickThruBlocker.GUIWindow(3456789, _windowPos, DrawWindowContents, Localizer.Format("#LOC_SpaceTuxLib_9"));
         }
