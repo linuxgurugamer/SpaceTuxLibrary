@@ -28,13 +28,12 @@ namespace KSPColorPicker
             if (System.IO.File.Exists(filePath))
             {
                 settings = ConfigNode.Load(filePath);
-                if (settings.HasNode(NODE))
+                if (settings != null && settings.HasNode(NODE))
                 {
                     ConfigNode node = settings.GetNode(NODE);
-                    if (node.HasValue(VALUE))
-                    {
-                        selectedColorPicker = Int16.Parse(node.GetValue(VALUE));
-                    }
+                    int value = 0;
+                    if (node.TryGetValue(VALUE, ref value))
+                        selectedColorPicker = value;
                 }
             }
         }

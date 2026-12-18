@@ -38,7 +38,10 @@ namespace KSPColorPicker
 
         // Private and internal fields
 
-        private static Log Log = new Log(Localizer.Format("#LOC_SpaceTuxLib_7"));
+        #region NO_LOCALIZATION
+        // The log title is also the name of the log file, so it must not be translated
+        private static Log Log = new Log("ColorPicker");
+        #endregion
 
         internal bool destroyOnClose = false;
         internal bool useDefinedPosition = false;
