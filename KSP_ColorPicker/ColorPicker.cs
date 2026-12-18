@@ -130,8 +130,12 @@ namespace KSPColorPicker
         {
             GameObject go = new GameObject();
             colorPickerInstance = go.AddComponent<KSP_ColorPicker>();
+            colorPickerInstance.useDefinedPosition = useDefinedPosition;
             colorPickerInstance.positionLeft = pLeft;
             colorPickerInstance.positionTop = pTop;
+            colorPickerInstance.activePingsNeeded = activePingsNeeded;
+            // Without pings the picker would close in the first OnGUI; start the clock now
+            colorPickerInstance.lastTimePinged = Time.realtimeSinceStartup;
             if (texturePath != null)
                 colorPickerInstance.texturePath = texturePath;
 
@@ -142,11 +146,11 @@ namespace KSPColorPicker
                 colorPickerInstance.texturePath = TEXTURES + colorPickerInstance.texturePath;
 
             colorPickerInstance.destroyOnClose = destroyOnClose;
-            colorPickerInstance.FindInitTexture();
-            colorPickerInstance.LoadAndInitTexture();
             colorPickerInstance.lastSetColor = initialColor;
             showPicker = true;
             success = false;
+            colorPickerInstance.FindInitTexture();
+            colorPickerInstance.LoadAndInitTexture();
             return colorPickerInstance;
         }
 
