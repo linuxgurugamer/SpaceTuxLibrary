@@ -154,36 +154,27 @@ namespace ButtonManager
             if (DebugMode && modName != null)
                 Log.Detail("InitializeListener: " + modName);
 
-            SceneButton sb = new SceneButton(button, gameDelegateMethod, activeSceneButtons.Count);
-
             // If already in this scene, just return, will happen if another mod has already initialized it
-            if (activeSceneButtons.ContainsKey(sb.UniqueKey)) return;
+            if (activeSceneButtons.ContainsKey(SceneButton.GetUniqueKey(HighLogic.LoadedScene, button.gameObject.name))) return;
 
+            int delegateId = activeSceneButtons.Count;
+            if (delegateId >= Constants.MAX_BUTTONS)
+            {
+                Log.Error("InitializeListener: too many buttons in this scene (maximum " + Constants.MAX_BUTTONS + "), ignoring " + button.gameObject.name);
+                return;
+            }
+
+            SceneButton sb = new SceneButton(button, gameDelegateMethod, delegateId);
             activeSceneButtons.Add(sb.UniqueKey, sb);
             if (!allButtonsRef.ContainsKey(sb.UniqueKey))
                 allButtonsRef.Add(sb.UniqueKey, sb);
 
             button.onClick.RemoveAllListeners();
 
-            // Each listener a button gets a unique delegate method
-            switch (activeSceneButtons.Count - 1)
-            {
-                case 0: launchDelegate = new UnityAction(DelegateCall_0); break;
-                case 1: launchDelegate = new UnityAction(DelegateCall_1); break;
-                case 2: launchDelegate = new UnityAction(DelegateCall_2); break;
-                case 3: launchDelegate = new UnityAction(DelegateCall_3); break;
-                case 4: launchDelegate = new UnityAction(DelegateCall_4); break;
-                case 5: launchDelegate = new UnityAction(DelegateCall_5); break;
-                case 6: launchDelegate = new UnityAction(DelegateCall_6); break;
-                case 7: launchDelegate = new UnityAction(DelegateCall_7); break;
-                case 8: launchDelegate = new UnityAction(DelegateCall_8); break;
-                case 9: launchDelegate = new UnityAction(DelegateCall_9); break;
-                case 10: launchDelegate = new UnityAction(DelegateCall_10); break;
-            }
-
+            // Each button gets its own delegate, which passes its id on to DelegateCall
+            delegateIdToSceneButton[delegateId] = sb.UniqueKey;
+            launchDelegate = new UnityAction(() => DelegateCall(delegateId));
             button.onClick.AddListener(launchDelegate);
-            delegateIdToSceneButton[activeSceneButtons.Count - 1] = sb.UniqueKey;
-
         }
         /// <summary>
         /// Adds a new listener to a specified button
@@ -246,20 +237,6 @@ namespace ButtonManager
         /// <summary>
         /// Simple delegate destinations 
         /// </summary>
-
-        #region Delegates
-        static void DelegateCall_0() { DelegateCall(0); }
-        static void DelegateCall_1() { DelegateCall(1); }
-        static void DelegateCall_2() { DelegateCall(2); }
-        static void DelegateCall_3() { DelegateCall(3); }
-        static void DelegateCall_4() { DelegateCall(4); }
-        static void DelegateCall_5() { DelegateCall(5); }
-        static void DelegateCall_6() { DelegateCall(6); }
-        static void DelegateCall_7() { DelegateCall(7); }
-        static void DelegateCall_8() { DelegateCall(8); }
-        static void DelegateCall_9() { DelegateCall(9); }
-        static void DelegateCall_10() { DelegateCall(10); }
-        #endregion
 
         #region NO_LOCALIZATION
         /// <summary>
