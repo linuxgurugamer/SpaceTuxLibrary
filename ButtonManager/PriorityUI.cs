@@ -180,7 +180,7 @@ namespace ButtonManager
             if (selectedButtonMods != null && resortNeeded)
             {
                 selectedButtonMods.resortList();
-                ModDelegateDefinition.SaveUserPriority(BtnManager.allSavedDelegateRef);
+                ModDelegateDefinition.SaveUserPriority(BtnManager.allDelegateRef, BtnManager.allSavedDelegateRef);
                 resortNeeded = false;
             }
 

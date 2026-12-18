@@ -203,7 +203,7 @@ namespace ButtonManager
 
             if (allSavedDelegateRef.ContainsKey(bd.UniqueKey))
             {
-                bd.userPriority = allSavedDelegateRef[bd.UniqueKey].userPriority;
+                bd.userPriority = Math.Max(Math.Min(allSavedDelegateRef[bd.UniqueKey].userPriority, ModDelegateDefinition.MAX_USER_PRIORITY), ModDelegateDefinition.MIN_USER_PRIORITY);
                 allSavedDelegateRef.Remove(bd.UniqueKey);
             }
             Log.Info("AddListener 2");
