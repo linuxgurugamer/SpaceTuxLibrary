@@ -104,6 +104,14 @@ namespace ButtonManager
         static UnityAction launchDelegate;
         #endregion
 
+        /// <summary>
+        /// True if debug mode is on; false when there is no game loaded (main menu)
+        /// </summary>
+        internal static bool DebugMode
+        {
+            get { return HighLogic.CurrentGame != null && HighLogic.CurrentGame.Parameters.CustomParams<BM>().debugMode; }
+        }
+
 
         /// <summary>
         /// Initialize the GameEvents if not initialized.
@@ -124,9 +132,7 @@ namespace ButtonManager
         void onGameSceneLoadRequested(GameScenes gs)
         {
             #region NO_LOCALIZATION
-            if (HighLogic.CurrentGame == null)
-                return;
-            if (HighLogic.CurrentGame.Parameters.CustomParams<BM>().debugMode)
+            if (DebugMode)
                 Log.Detail("onGameSceneLoadRequested, clearing out all data");
 
             activeSceneButtons.Clear();
@@ -145,7 +151,7 @@ namespace ButtonManager
                 instance = new BtnManager();
                 instance.InitEvent();
             }
-            if (HighLogic.CurrentGame.Parameters.CustomParams<BM>().debugMode && modName != null)
+            if (DebugMode && modName != null)
                 Log.Detail("InitializeListener: " + modName);
 
             SceneButton sb = new SceneButton(button, gameDelegateMethod, activeSceneButtons.Count);
@@ -190,7 +196,7 @@ namespace ButtonManager
         /// <returns>delegateID assigned to this listener</returns>
         public static int AddListener(UnityEngine.UI.Button button, UnityAction delegateMethod, string modName, string modDisplayName, int priority = 5)
         {
-            if (HighLogic.CurrentGame.Parameters.CustomParams<BM>().debugMode)
+            if (DebugMode)
                 Log.Detail("AddListener: " + modName);
 
             string uniqueKey = SceneButton.GetUniqueKey(HighLogic.LoadedScene, button.gameObject.name);
@@ -262,7 +268,7 @@ namespace ButtonManager
         /// <param name="currentDelegateId"></param>
         static void DelegateCall(int currentDelegateId)
         {
-            if (HighLogic.CurrentGame.Parameters.CustomParams<BM>().debugMode)
+            if (DebugMode)
                 Log.Detail("DelegateCall, currentDelegateId: " + currentDelegateId);
 
             var scb = activeSceneButtons[delegateIdToSceneButton[currentDelegateId]];
@@ -280,7 +286,7 @@ namespace ButtonManager
         /// <param name="modName"></param>
         public static void InvokeNextDelegate(int currentDelegateId, string modName)
         {
-            if (HighLogic.CurrentGame.Parameters.CustomParams<BM>().debugMode)
+            if (DebugMode)
                 Log.Detail("InvokeNextDelegate: " + modName + ", currentDelegateId: " + currentDelegateId);
 
             var scb = activeSceneButtons[delegateIdToSceneButton[currentDelegateId]];
@@ -301,7 +307,7 @@ namespace ButtonManager
             //ModDelegateDefinition bdd = scb.sortedListRef.Values[scb.index];
 
             var bdd = scb.listEnumerator.Current.Value;
-            if (HighLogic.CurrentGame.Parameters.CustomParams<BM>().debugMode)
+            if (DebugMode)
                 Log.Detail("CommonDelegateCall mod: " + bdd.modDisplayName);
 
             bdd.delegateMethod();
