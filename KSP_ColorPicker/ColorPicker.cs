@@ -256,6 +256,7 @@ namespace KSPColorPicker
         const int BOTTOM_RIGHT_MARGIN = 60;
         const int BUTTON_HEIGHT = 25;
         const int BUTTON_WIDTH = 60;
+        const int ARROW_WIDTH = 30;
         const int TITLE_HEIGHT = 25;
         void DrawWindowContents(int id)
         {
@@ -278,9 +279,12 @@ namespace KSPColorPicker
 
             GUI.Box(new Rect(textureWidth + 30, TITLE_HEIGHT + 6, 20, textureHeight), saturationTexture, saturationTextureStyle);
 
+            // Bottom row, left to right: < > | Accept Cancel | "Selected Color -->" | color box
+            float rowY = TITLE_HEIGHT + textureHeight + (BOTTOM_RIGHT_MARGIN - BUTTON_HEIGHT) / 2;
+
             if (curTextureNum != null)
             {
-                if (GUI.Button(new Rect(10, TITLE_HEIGHT + textureHeight + (BOTTOM_RIGHT_MARGIN - BUTTON_HEIGHT) / 2, 50, BUTTON_HEIGHT), "<"))
+                if (GUI.Button(new Rect(10, rowY, ARROW_WIDTH, BUTTON_HEIGHT), "<"))
                 {
                     curTextureNum--;
                     if (curTextureNum < 0)
@@ -288,7 +292,7 @@ namespace KSPColorPicker
                     colorPickerInstance.texturePath = TEXTURES + pickerTextures[(int)curTextureNum];
                     reloadTexture = true;
                 }
-                if (GUI.Button(new Rect(50, TITLE_HEIGHT + textureHeight + (BOTTOM_RIGHT_MARGIN - BUTTON_HEIGHT) / 2, 50, BUTTON_HEIGHT), ">"))
+                if (GUI.Button(new Rect(15 + ARROW_WIDTH, rowY, ARROW_WIDTH, BUTTON_HEIGHT), ">"))
                 {
                     curTextureNum++;
                     if (curTextureNum >= pickerTextures.Length)
@@ -298,25 +302,19 @@ namespace KSPColorPicker
                 }
             }
 
-            if (GUI.Button(new Rect(1200, TITLE_HEIGHT + textureHeight + (BOTTOM_RIGHT_MARGIN - BUTTON_HEIGHT) / 2, BUTTON_WIDTH, BUTTON_HEIGHT), Localizer.Format("#LOC_SpaceTuxLib_10")))
-            {
-                // hide picker
-                showPicker = false;
-                if (destroyOnClose)
-                {
-                    colorPickerInstance = null;
-                    Destroy(this);
-                }
-            }
-            if (GUI.Button(new Rect(10 + textureWidth / 2, TITLE_HEIGHT + textureHeight + (BOTTOM_RIGHT_MARGIN - BUTTON_HEIGHT) / 2, BUTTON_WIDTH, BUTTON_HEIGHT), Localizer.Format("#LOC_SpaceTuxLib_11")))
+            if (GUI.Button(new Rect(10 + textureWidth / 2 - BUTTON_WIDTH, rowY, BUTTON_WIDTH, BUTTON_HEIGHT), Localizer.Format("#LOC_SpaceTuxLib_11")))
             {
                 selectedColor = styleTexture.GetPixel(0, 0);
                 success = true;
                 CloseAndDestroy();
             }
+            if (GUI.Button(new Rect(15 + textureWidth / 2, rowY, BUTTON_WIDTH, BUTTON_HEIGHT), Localizer.Format("#LOC_SpaceTuxLib_10")))
+            {
+                success = false;
+                CloseAndDestroy();
+            }
 
-
-            GUI.Label(new Rect(textureWidth - BUTTON_WIDTH * 2, TITLE_HEIGHT + textureHeight + (BOTTOM_RIGHT_MARGIN - BUTTON_HEIGHT) / 2, BUTTON_WIDTH * 2, BUTTON_HEIGHT), Localizer.Format("#LOC_SpaceTuxLib_12"));
+            GUI.Label(new Rect(textureWidth - BUTTON_WIDTH * 2, rowY, BUTTON_WIDTH * 2, BUTTON_HEIGHT), Localizer.Format("#LOC_SpaceTuxLib_12"));
 
             // color display
 
@@ -336,8 +334,10 @@ namespace KSPColorPicker
 
             if (destroyOnClose)
             {
-                colorPickerInstance = null;
-                Destroy(this);
+                if (colorPickerInstance == this)
+                    colorPickerInstance = null;
+                // The GameObject was created only for this picker
+                Destroy(gameObject);
             }
         }
     }
