@@ -187,6 +187,8 @@ namespace KSP_PartHighlighter
 
             if (hPartsLists.ContainsKey(id))
             {
+                // Turn the highlighting off first, otherwise the parts stay highlighted
+                HighlightPartsOff(hPartsLists[id]);
                 hPartsLists.Remove(id);
                 return true;
             }
@@ -360,11 +362,8 @@ namespace KSP_PartHighlighter
         {
             if (!CheckInit(id))
                 return false;
-            for (int i = hPartsLists[id].highlightParts.Count -1; i >= 0; i--)
-            {
-                if (!RemovePartFromList(id, hPartsLists[id].highlightParts[i]))
-                    return false;
-            }
+            HighlightPartsOff(hPartsLists[id]);
+            hPartsLists[id].highlightParts.Clear();
             return true;
         }
 
