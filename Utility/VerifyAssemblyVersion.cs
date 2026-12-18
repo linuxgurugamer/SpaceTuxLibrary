@@ -38,7 +38,7 @@ namespace SpaceTuxUtility
         public static bool CheckVersion(string name, int major, int minor, int build, int revision, bool exact = false)
         {
             System.Version sv = new System.Version(major, minor, build, revision);
-            return CheckVersion(name, sv);
+            return CheckVersion(name, sv, exact);
         }
 
         /// <summary>
