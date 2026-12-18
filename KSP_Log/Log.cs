@@ -171,9 +171,16 @@ namespace KSP_Log
             // Do not close the current writer: it is shared (allWriters) with every other Log that uses the same title
             writer = null;
             VerifyLogPath();
+            if (string.IsNullOrEmpty(logsDirPath))
+                return;
+
+            // The title is used as file name, so replace characters that are not allowed in one
+            string fileName = title;
+            foreach (char c in Path.GetInvalidFileNameChars())
+                fileName = fileName.Replace(c, '_');
 
             #region NO_LOCALIZATION
-            logPath = Path.Combine(logsDirPath, title + ".log");
+            logPath = Path.Combine(logsDirPath, fileName + ".log");
             #endregion
 
             if (allWriters.ContainsKey(logPath))
@@ -376,7 +383,8 @@ namespace KSP_Log
         /// <param name="exception"></param>
         public void Exception(Exception exception)
         {
-            Error("exception caught: " + exception.GetType() + ": " + exception.Message);
+            // ToString includes the type, message, inner exceptions and the stack trace
+            Error("exception caught: " + exception);
         }
 
         public void Error(Exception exception) => Exception(exception);
@@ -388,17 +396,18 @@ namespace KSP_Log
         /// <param name="exception"></param>
         public void Exception(string name, Exception exception)
         {
-            Error(name + " exception caught: " + exception.GetType() + ": " + exception.Message);
+            Error(name + " exception caught: " + exception);
         }
 
         private string GetLogMessage(object messageOrFormat, object[] args)
         {
-            string message = messageOrFormat.ToString();
+            string message = messageOrFormat == null ? "null" : messageOrFormat.ToString();
             if (args != null && args.Length > 0)
             {
                 message = String.Format(message, args);
             }
-            return String.Format("[" + PREFIX + "] {0}", message);
+            // The PREFIX is added by Info/Warning/Error, so it is not added here
+            return message;
         }
 
     }
