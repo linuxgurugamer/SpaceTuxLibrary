@@ -251,7 +251,12 @@ namespace ButtonManager
             var scb = activeSceneButtons[delegateIdToSceneButton[currentDelegateId]];
 
             scb.listEnumerator = scb.sortedListRef.GetEnumerator();
-            scb.listEnumerator.MoveNext();
+            // No mod has added a listener (yet): just run the game's own action
+            if (!scb.listEnumerator.MoveNext())
+            {
+                scb.sceneDelegateMethod();
+                return;
+            }
 
             CommonDelegateCall(scb);
         }
@@ -267,7 +272,7 @@ namespace ButtonManager
                 Log.Detail("InvokeNextDelegate: " + modName + ", currentDelegateId: " + currentDelegateId);
 
             var scb = activeSceneButtons[delegateIdToSceneButton[currentDelegateId]];
-            if (!scb.listEnumerator.MoveNext())
+            if (scb.listEnumerator == null || !scb.listEnumerator.MoveNext())
             {
                 scb.sceneDelegateMethod();
             }
