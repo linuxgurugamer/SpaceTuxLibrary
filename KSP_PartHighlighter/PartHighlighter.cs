@@ -344,9 +344,9 @@ namespace KSP_PartHighlighter
 
         void FixedUpdate()
         {
-            for (int cnt = hPartsLists.Count - 1; cnt >= 0; cnt--)
+            // Copy the values: a list can be destroyed by a mod while we are busy, and the ids are not 0..Count-1
+            foreach (var hp in hPartsLists.Values.ToArray())
             {
-                var hp = hPartsLists[cnt];
                 if (HighLogic.LoadedScene == hp.loadedScene && !hp.alwaysOn && !hp.pause)
                 {
                     if (Time.realtimeSinceStartup - hp.lastTimechange >= hp.interval)
