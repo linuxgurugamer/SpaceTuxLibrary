@@ -108,11 +108,11 @@ namespace KSP_Log
             // OK to ignore errors if they don't exist
             //
 
-            if (normalizedRootPath == "")
+            if (string.IsNullOrEmpty(normalizedRootPath))
             {
                 //normalizedRootPath = AppDomain.CurrentDomain.BaseDirectory;
                 normalizedRootPath = SpaceTuxUtility.AppRootPath.Path;
-                if (normalizedRootPath != null)
+                if (!string.IsNullOrEmpty(normalizedRootPath))
                 {
                     logsDirPath = Path.Combine(normalizedRootPath, "Logs", "SpaceTux");
                 }
@@ -122,6 +122,8 @@ namespace KSP_Log
                     return;
                 }
             }
+            if (string.IsNullOrEmpty(logsDirPath))
+                return;
             Directory.CreateDirectory(logsDirPath);
             if (!FirstDelete)
             {
@@ -147,10 +149,8 @@ namespace KSP_Log
         }
         void WriteStream(LEVEL level, string str)
         {
-            if (writer == null)
-            {
-                setTitle(null); // this will set title to a default value and open the writer
-            }
+            // The constructors always call setTitle; if the writer is still null the log file could not be created.
+            // Calling setTitle(null) here, as before, would silently rename this log to "Default".
             if (writer != null)
             {
                 string timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff");
@@ -168,12 +168,19 @@ namespace KSP_Log
             if (title == "" || title == null)
                 title = "Default";
             PREFIX = title + ": ";
-            if (writer != null)
-                writer.Close();
+            // Do not close the current writer: it is shared (allWriters) with every other Log that uses the same title
+            writer = null;
             VerifyLogPath();
+            if (string.IsNullOrEmpty(logsDirPath))
+                return;
+
+            // The title is used as file name, so replace characters that are not allowed in one
+            string fileName = title;
+            foreach (char c in Path.GetInvalidFileNameChars())
+                fileName = fileName.Replace(c, '_');
 
             #region NO_LOCALIZATION
-            logPath = Path.Combine(logsDirPath, title + ".log");
+            logPath = Path.Combine(logsDirPath, fileName + ".log");
             #endregion
 
             if (allWriters.ContainsKey(logPath))
@@ -376,7 +383,8 @@ namespace KSP_Log
         /// <param name="exception"></param>
         public void Exception(Exception exception)
         {
-            Error("exception caught: " + exception.GetType() + ": " + exception.Message);
+            // ToString includes the type, message, inner exceptions and the stack trace
+            Error("exception caught: " + exception);
         }
 
         public void Error(Exception exception) => Exception(exception);
@@ -388,17 +396,18 @@ namespace KSP_Log
         /// <param name="exception"></param>
         public void Exception(string name, Exception exception)
         {
-            Error(name + " exception caught: " + exception.GetType() + ": " + exception.Message);
+            Error(name + " exception caught: " + exception);
         }
 
         private string GetLogMessage(object messageOrFormat, object[] args)
         {
-            string message = messageOrFormat.ToString();
+            string message = messageOrFormat == null ? "null" : messageOrFormat.ToString();
             if (args != null && args.Length > 0)
             {
                 message = String.Format(message, args);
             }
-            return String.Format("[" + PREFIX + "] {0}", message);
+            // The PREFIX is added by Info/Warning/Error, so it is not added here
+            return message;
         }
 
     }
