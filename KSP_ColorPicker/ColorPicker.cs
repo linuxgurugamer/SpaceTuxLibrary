@@ -38,7 +38,10 @@ namespace KSPColorPicker
 
         // Private and internal fields
 
-        private static Log Log = new Log(Localizer.Format("#LOC_SpaceTuxLib_7"));
+        #region NO_LOCALIZATION
+        // The log title is also the name of the log file, so it must not be translated
+        private static Log Log = new Log("ColorPicker");
+        #endregion
 
         internal bool destroyOnClose = false;
         internal bool useDefinedPosition = false;
@@ -67,8 +70,30 @@ namespace KSPColorPicker
         private Rect _windowPos;
         private GUIStyle saturationTextureStyle;
         private GUIStyle styleTextureStyle;
-        private string texturePath = Localizer.Format("#LOC_SpaceTuxLib_8");
+        // Full path of the texture without extension; null means: use the texture the user selected last time
+        private string texturePath = null;
+        #region NO_LOCALIZATION
         private static string TEXTURES { get { return SpaceTuxUtility.AppRootPath.Path + "/GameData/SpaceTuxLibrary/PluginData/Images"; } }
+
+        /// <summary>
+        /// Full path (without extension) of a texture in the TEXTURES directory
+        /// </summary>
+        private static string TexturePath(string name)
+        {
+            return TEXTURES + "/" + name.TrimStart('/', '\\');
+        }
+
+        /// <summary>
+        /// Makes two texture paths comparable: same directory separator, no .png extension, case ignored by the caller
+        /// </summary>
+        private static string NormalizePath(string path)
+        {
+            string p = path.Replace('\\', '/');
+            if (p.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+                p = p.Substring(0, p.Length - 4);
+            return p;
+        }
+        #endregion
         double lastTimePinged = 0;
 
         Settings settings = new Settings();
@@ -84,12 +109,8 @@ namespace KSPColorPicker
             string[] png = Directory.GetFiles(TEXTURES, "*.png");
             #endregion
 
-            string[] result = png.OrderBy(x => x).ToArray();
-            for (int i = 0; i < result.Length; i++)
-            {
-                result[i] = result[i].Substring(TEXTURES.Length, result[i].Length - TEXTURES.Length - 4);
-            }
-            return result;
+            // Names without directory and extension; pass one as texturePath to CreateColorPicker
+            return png.Select(x => Path.GetFileNameWithoutExtension(x)).OrderBy(x => x).ToArray();
         }
 
         /// <summary>
@@ -130,23 +151,25 @@ namespace KSPColorPicker
         {
             GameObject go = new GameObject();
             colorPickerInstance = go.AddComponent<KSP_ColorPicker>();
+            colorPickerInstance.useDefinedPosition = useDefinedPosition;
             colorPickerInstance.positionLeft = pLeft;
             colorPickerInstance.positionTop = pTop;
-            if (texturePath != null)
-                colorPickerInstance.texturePath = texturePath;
+            colorPickerInstance.activePingsNeeded = activePingsNeeded;
+            // Without pings the picker would close in the first OnGUI; start the clock now
+            colorPickerInstance.lastTimePinged = Time.realtimeSinceStartup;
 
             pickerTextures = AvailableTextures();
 
-            // If it's not a rooted path, then assume it's in a subdir of the TEXTURES directory
-            if (!System.IO.Path.IsPathRooted(colorPickerInstance.texturePath))
-                colorPickerInstance.texturePath = TEXTURES + colorPickerInstance.texturePath;
+            // If it's not a rooted path, then assume it's in the TEXTURES directory
+            if (!string.IsNullOrEmpty(texturePath))
+                colorPickerInstance.texturePath = System.IO.Path.IsPathRooted(texturePath) ? texturePath : TexturePath(texturePath);
 
             colorPickerInstance.destroyOnClose = destroyOnClose;
-            colorPickerInstance.FindInitTexture();
-            colorPickerInstance.LoadAndInitTexture();
             colorPickerInstance.lastSetColor = initialColor;
             showPicker = true;
             success = false;
+            colorPickerInstance.FindInitTexture();
+            colorPickerInstance.LoadAndInitTexture();
             return colorPickerInstance;
         }
 
@@ -158,38 +181,41 @@ namespace KSPColorPicker
 
         int? curTextureNum = null;
 
+        /// <summary>
+        /// If the caller did not specify a texture, use the one the user selected last time (or the first one)
+        /// </summary>
         void FindInitTexture()
         {
-            if (colorPickerInstance.settings != null)
-            {
-                curTextureNum = colorPickerInstance.settings.selectedColorPicker;
-                if (curTextureNum >= 0 && curTextureNum < pickerTextures.Length)
-                {
-                    texturePath = TEXTURES + pickerTextures[(int)curTextureNum];
-                }
-            }
+            if (texturePath != null || pickerTextures.Length == 0)
+                return;
+            int selected = settings != null ? settings.selectedColorPicker : 0;
+            if (selected < 0 || selected >= pickerTextures.Length)
+                selected = 0;
+            texturePath = TexturePath(pickerTextures[selected]);
         }
 
         void LoadAndInitTexture()
         {
             colorPicker = new Texture2D(2, 2);
-            bool rc = ToolbarControl.LoadImageFromFile(ref colorPicker, texturePath);
+            bool rc = texturePath != null && ToolbarControl.LoadImageFromFile(ref colorPicker, texturePath);
             curTextureNum = null;
-            for (int i = 0; i < pickerTextures.Length; i++)
+            if (texturePath != null)
             {
-                if (texturePath == TEXTURES + pickerTextures[i])
+                string wanted = NormalizePath(texturePath);
+                for (int i = 0; i < pickerTextures.Length; i++)
                 {
-                    curTextureNum = i;
-                    break;
+                    if (string.Equals(NormalizePath(TexturePath(pickerTextures[i])), wanted, StringComparison.OrdinalIgnoreCase))
+                    {
+                        curTextureNum = i;
+                        break;
+                    }
                 }
             }
-            if (settings != null && curTextureNum != null)
-                settings.Save((int)curTextureNum);
             if (!rc)
             {
-                Log.Error("Unable to load ColorPicker image");
+                Log.Error("Unable to load ColorPicker image: " + texturePath);
                 CloseAndDestroy();
-
+                return;
             }
             colorPicker.Apply();
             displayPicker = colorPicker;
@@ -200,11 +226,18 @@ namespace KSPColorPicker
                 textureHeight = Math.Min(400, colorPicker.height);
             }
 #endif
-            if (!useDefinedPosition)
+            if (windowInitialized)
+            {
+                // Reloading after a texture change: keep the window where the user put it
+                positionLeft = (int)_windowPos.x;
+                positionTop = (int)_windowPos.y;
+            }
+            else if (!useDefinedPosition)
             {
                 positionLeft = (Screen.width / 2) - (textureWidth / 2);
                 positionTop = (Screen.height / 2) - (textureHeight / 2);
             }
+            windowInitialized = true;
             saturationTexture = new Texture2D(20, textureHeight);
             SetSaturationTexture(Color.black);
 
@@ -236,6 +269,7 @@ namespace KSPColorPicker
         }
 
         bool reloadTexture = false;
+        bool windowInitialized = false;
         void OnGUI()
         {
             if (UseKSPskin)
@@ -247,7 +281,12 @@ namespace KSPColorPicker
             if (!showPicker) return;
             if (reloadTexture)
             {
+                reloadTexture = false;
                 LoadAndInitTexture();
+                // Remember the texture the user picked with the < and > buttons
+                if (settings != null && curTextureNum != null)
+                    settings.Save((int)curTextureNum);
+                if (!showPicker) return;
             }
             _windowPos = ClickThruBlocker.GUIWindow(3456789, _windowPos, DrawWindowContents, Localizer.Format("#LOC_SpaceTuxLib_9"));
         }
@@ -256,6 +295,7 @@ namespace KSPColorPicker
         const int BOTTOM_RIGHT_MARGIN = 60;
         const int BUTTON_HEIGHT = 25;
         const int BUTTON_WIDTH = 60;
+        const int ARROW_WIDTH = 30;
         const int TITLE_HEIGHT = 25;
         void DrawWindowContents(int id)
         {
@@ -278,45 +318,42 @@ namespace KSPColorPicker
 
             GUI.Box(new Rect(textureWidth + 30, TITLE_HEIGHT + 6, 20, textureHeight), saturationTexture, saturationTextureStyle);
 
+            // Bottom row, left to right: < > | Accept Cancel | "Selected Color -->" | color box
+            float rowY = TITLE_HEIGHT + textureHeight + (BOTTOM_RIGHT_MARGIN - BUTTON_HEIGHT) / 2;
+
             if (curTextureNum != null)
             {
-                if (GUI.Button(new Rect(10, TITLE_HEIGHT + textureHeight + (BOTTOM_RIGHT_MARGIN - BUTTON_HEIGHT) / 2, 50, BUTTON_HEIGHT), "<"))
+                if (GUI.Button(new Rect(10, rowY, ARROW_WIDTH, BUTTON_HEIGHT), "<"))
                 {
                     curTextureNum--;
                     if (curTextureNum < 0)
                         curTextureNum = pickerTextures.Length - 1;
-                    colorPickerInstance.texturePath = TEXTURES + pickerTextures[(int)curTextureNum];
+                    texturePath = TexturePath(pickerTextures[(int)curTextureNum]);
                     reloadTexture = true;
                 }
-                if (GUI.Button(new Rect(50, TITLE_HEIGHT + textureHeight + (BOTTOM_RIGHT_MARGIN - BUTTON_HEIGHT) / 2, 50, BUTTON_HEIGHT), ">"))
+                if (GUI.Button(new Rect(15 + ARROW_WIDTH, rowY, ARROW_WIDTH, BUTTON_HEIGHT), ">"))
                 {
                     curTextureNum++;
                     if (curTextureNum >= pickerTextures.Length)
                         curTextureNum = 0;
-                    colorPickerInstance.texturePath = TEXTURES + pickerTextures[(int)curTextureNum];
+                    texturePath = TexturePath(pickerTextures[(int)curTextureNum]);
                     reloadTexture = true;
                 }
             }
 
-            if (GUI.Button(new Rect(1200, TITLE_HEIGHT + textureHeight + (BOTTOM_RIGHT_MARGIN - BUTTON_HEIGHT) / 2, BUTTON_WIDTH, BUTTON_HEIGHT), Localizer.Format("#LOC_SpaceTuxLib_10")))
-            {
-                // hide picker
-                showPicker = false;
-                if (destroyOnClose)
-                {
-                    colorPickerInstance = null;
-                    Destroy(this);
-                }
-            }
-            if (GUI.Button(new Rect(10 + textureWidth / 2, TITLE_HEIGHT + textureHeight + (BOTTOM_RIGHT_MARGIN - BUTTON_HEIGHT) / 2, BUTTON_WIDTH, BUTTON_HEIGHT), Localizer.Format("#LOC_SpaceTuxLib_11")))
+            if (GUI.Button(new Rect(10 + textureWidth / 2 - BUTTON_WIDTH, rowY, BUTTON_WIDTH, BUTTON_HEIGHT), Localizer.Format("#LOC_SpaceTuxLib_11")))
             {
                 selectedColor = styleTexture.GetPixel(0, 0);
                 success = true;
                 CloseAndDestroy();
             }
+            if (GUI.Button(new Rect(15 + textureWidth / 2, rowY, BUTTON_WIDTH, BUTTON_HEIGHT), Localizer.Format("#LOC_SpaceTuxLib_10")))
+            {
+                success = false;
+                CloseAndDestroy();
+            }
 
-
-            GUI.Label(new Rect(textureWidth - BUTTON_WIDTH * 2, TITLE_HEIGHT + textureHeight + (BOTTOM_RIGHT_MARGIN - BUTTON_HEIGHT) / 2, BUTTON_WIDTH * 2, BUTTON_HEIGHT), Localizer.Format("#LOC_SpaceTuxLib_12"));
+            GUI.Label(new Rect(textureWidth - BUTTON_WIDTH * 2, rowY, BUTTON_WIDTH * 2, BUTTON_HEIGHT), Localizer.Format("#LOC_SpaceTuxLib_12"));
 
             // color display
 
@@ -336,8 +373,10 @@ namespace KSPColorPicker
 
             if (destroyOnClose)
             {
-                colorPickerInstance = null;
-                Destroy(this);
+                if (colorPickerInstance == this)
+                    colorPickerInstance = null;
+                // The GameObject was created only for this picker
+                Destroy(gameObject);
             }
         }
     }
