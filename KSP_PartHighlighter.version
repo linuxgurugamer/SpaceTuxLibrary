@@ -1,6 +1,6 @@
 {
   "NAME": "KSP_PartHighlighter",
-  "URL": "https://raw.githubusercontent.com/linuxgurugamer/SpaceTuxLibrary/refs/heads/master/KSPPartHighlighter.version",
+  "URL": "https://raw.githubusercontent.com/linuxgurugamer/SpaceTuxLibrary/refs/heads/master/KSP_PartHighlighter.version",
   "DOWNLOAD": "https://github.com/linuxgurugamer/SpaceTuxLibrary/releases",
   "GITHUB": {
     "USERNAME": "linuxgurugamer",
@@ -27,6 +27,5 @@
     "MAJOR": 1,
     "MINOR": 12,
     "PATCH": 99
-  }
   }
 }

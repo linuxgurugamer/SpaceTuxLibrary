@@ -34,7 +34,8 @@ namespace KSP_PartHighlighter
             internal Color highlightC = XKCDColors.Black;
             internal Color edgeHighlightColor = XKCDColors.Black;
             internal bool highlightActive = false;
-            internal int highlightedParts = 0;
+            // True while the parts of this list are highlighted by HighlightPartsOn
+            internal bool partsHighlighted = false;
             internal List<Part> highlightParts;
         }
 
@@ -186,6 +187,8 @@ namespace KSP_PartHighlighter
 
             if (hPartsLists.ContainsKey(id))
             {
+                // Turn the highlighting off first, otherwise the parts stay highlighted
+                HighlightPartsOff(hPartsLists[id]);
                 hPartsLists.Remove(id);
                 return true;
             }
@@ -235,12 +238,37 @@ namespace KSP_PartHighlighter
             }
         }
 
+        /// <summary>
+        /// Index of the entry for this part, or -1. A part is matched on its persistentId, because KSP replaces
+        /// the Part objects (with the same persistentId) when a vessel is rebuilt, for example after a quickload.
+        /// </summary>
+        int IndexOfPart(int id, Part part)
+        {
+            if ((object)part == null)
+                return -1;
+            List<Part> parts = hPartsLists[id].highlightParts;
+            for (int i = parts.Count - 1; i >= 0; i--)
+            {
+                // A destroyed Part still has its persistentId, so (object) skips only real null entries
+                if ((object)parts[i] == null)
+                    continue;
+                if (ReferenceEquals(parts[i], part) || parts[i].persistentId == part.persistentId)
+                    return i;
+            }
+            return -1;
+        }
+
         bool ListContainsPart(int id, Part part)
         {
-            for (int i = hPartsLists[id].highlightParts.Count - 1; i >= 0; i--)
-                if (hPartsLists[id].highlightParts[i].persistentId == part.persistentId)
-                    return true;
-            return false;
+            return IndexOfPart(id, part) >= 0;
+        }
+
+        /// <summary>
+        /// Removes parts that Unity has destroyed (vessel rebuilt, part removed in the editor) from the list
+        /// </summary>
+        static void RemoveDestroyedParts(HighlightParts hp)
+        {
+            hp.highlightParts.RemoveAll(p => p == null);
         }
         /// <summary>
         /// Return true if valid id and part is in the partlist
@@ -276,10 +304,13 @@ namespace KSP_PartHighlighter
             {
                 if (ListContainsPart(id, part))
                     return false;
-                hPartsLists[id].highlightParts.Add(part);
+                HighlightParts hp = hPartsLists[id];
+                hp.highlightParts.Add(part);
 
-                if (hPartsLists[id].alwaysOn)
-                    HighlightPartsOn(hPartsLists[id]);
+                if (hp.alwaysOn)
+                    HighlightPartsOn(hp);
+                else if (hp.partsHighlighted)
+                    HighlightPart(hp, part); // the list is in its 'on' phase: light up the new part as well
             }
             return true;
         }
@@ -295,22 +326,19 @@ namespace KSP_PartHighlighter
             if (!CheckInit(id))
                 return false;
 
-            if (ListContainsPart(id, part))
+            int index = IndexOfPart(id, part);
+            if (index >= 0)
             {
+                // Remove the entry that was found, which can be an older Part object with the same persistentId
+                hPartsLists[id].highlightParts.RemoveAt(index);
                 try
                 {
-                    part.SetHighlightDefault();
-                    part.SetHighlight(false, false);
-                    Highlighter highlighter = part.highlighter;
-                    part.highlighter.ConstantOff();
-                    part.highlighter.SeeThroughOff();
-                    hPartsLists[id].highlightParts.Remove(part);
+                    UnhighlightPart(part);
                     return true;
                 }
                 catch (Exception ex)
                 {
-                    Log.Error("DisablePartHighlighting: " + ex.Message + " on part, removing part from highlight list");
-                    hPartsLists[id].highlightParts.Remove(part);
+                    Log.Error("DisablePartHighlighting: " + ex.Message + " on part, part removed from highlight list");
                     return false;
                 }
             }
@@ -334,19 +362,17 @@ namespace KSP_PartHighlighter
         {
             if (!CheckInit(id))
                 return false;
-            for (int i = hPartsLists[id].highlightParts.Count -1; i >= 0; i--)
-            {
-                if (!RemovePartFromList(id, hPartsLists[id].highlightParts[i]))
-                    return false;
-            }
+            HighlightPartsOff(hPartsLists[id]);
+            hPartsLists[id].highlightParts.Clear();
             return true;
         }
 
         void FixedUpdate()
         {
-            for (int cnt = hPartsLists.Count - 1; cnt >= 0; cnt--)
+            // Copy the values: a list can be destroyed by a mod while we are busy, and the ids are not 0..Count-1
+            foreach (var hp in hPartsLists.Values.ToArray())
             {
-                var hp = hPartsLists[cnt];
+                RemoveDestroyedParts(hp);
                 if (HighLogic.LoadedScene == hp.loadedScene && !hp.alwaysOn && !hp.pause)
                 {
                     if (Time.realtimeSinceStartup - hp.lastTimechange >= hp.interval)
@@ -379,57 +405,60 @@ namespace KSP_PartHighlighter
             return true;
         }
 
+        static void UnhighlightPart(Part part)
+        {
+            part.SetHighlightDefault();
+            part.SetHighlight(false, false);
+            part.highlighter.ConstantOff();
+            part.highlighter.SeeThroughOff();
+        }
+
+        /// <summary>
+        /// Highlights one part of the list; a part that cannot be highlighted (destroyed) is removed from the list
+        /// </summary>
+        void HighlightPart(HighlightParts hp, Part part)
+        {
+            try
+            {
+                part.SetHighlightColor(hp.highlightC);
+                part.highlighter.ConstantOn(hp.edgeHighlightColor);
+                part.highlighter.SeeThroughOn();
+            }
+            catch (Exception ex)
+            {
+                Log.Error("HighlightPartsOn: " + ex.Message + " on part, removing part from highlight list");
+                hp.highlightParts.Remove(part);
+            }
+        }
+
         void HighlightPartsOn(HighlightParts hp)
         {
             if (hp.highlightActive)
             {
                 for (int i = hp.highlightParts.Count - 1; i >= 0; i--)
-                {
-                    Part part = hp.highlightParts[i];
-
-                    try
-                    {
-                        hp.highlightedParts++;
-                        part.SetHighlightColor(hp.highlightC);
-                        part.highlighter.ConstantOn(hp.edgeHighlightColor);
-                        part.highlighter.SeeThroughOn();
-                    }
-                    catch (Exception ex)
-                    {
-                        Log.Error("HighlightPartsOn: " + ex.Message + " on part, removing part from highlight list");
-                        hp.highlightParts.Remove(part);
-                    }
-                }
-
+                    HighlightPart(hp, hp.highlightParts[i]);
+                hp.partsHighlighted = true;
             }
         }
 
         void HighlightPartsOff(HighlightParts hp)
         {
-            if (hp.highlightedParts > 0)
+            if (hp.partsHighlighted)
             {
                 for (int i = hp.highlightParts.Count - 1; i >= 0; i--)
                 {
+                    Part part = hp.highlightParts[i];
                     try
                     {
-                        hp.highlightedParts--;
-                        hp.highlightParts[i].SetHighlightDefault();
-                        hp.highlightParts[i].SetHighlight(false, false);
-                        Highlighter highlighter = hp.highlightParts[i].highlighter;
-                        hp.highlightParts[i].highlighter.ConstantOff();
-                        hp.highlightParts[i].highlighter.SeeThroughOff();
+                        UnhighlightPart(part);
                     }
                     catch (Exception ex)
                     {
                         Log.Error("HighlightPartsOff: " + ex.Message + " on part, removing part from highlight list");
-                        hp.highlightParts.Remove(hp.highlightParts[i]);
+                        hp.highlightParts.Remove(part);
                     }
                 }
-                if (hp.highlightedParts < 0)
-                {
-                    Log.Error("Too many parts unhighlighted");
-                    hp.highlightedParts = 0;
-                }
+                hp.partsHighlighted = false;
             }
         }
     }
