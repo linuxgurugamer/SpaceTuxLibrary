@@ -29,7 +29,7 @@ namespace VesselModuleSaveFramework
 
         public virtual ConfigNode VSMSave(ConfigNode node)
         {
-            return new ConfigNode(Localizer.Format("#LOC_SpaceTuxLib_18"));
+            return new ConfigNode(VesselModuleStaticData.EMPTY_NODE);
             //override this to run OnSave() code
         }
 
@@ -61,7 +61,7 @@ namespace VesselModuleSaveFramework
         public void InternalSaveCall() //internal use only, do not use, background code to Save data
         {
             ConfigNode toSaveA = VesselModuleStaticData.GetSaveNode(this);
-            if (toSaveA.name == Localizer.Format("#LOC_SpaceTuxLib_18")) //if vessel not yet in file, returns an Empty config node. Have to apply vessel ID identifier before saving
+            if (toSaveA.name == VesselModuleStaticData.EMPTY_NODE) //if vessel not yet in file, returns an Empty config node. Have to apply vessel ID identifier before saving
             {
                 toSaveA.name = this.vessel.id.ToString();
             }

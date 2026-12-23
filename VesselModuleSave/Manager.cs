@@ -18,6 +18,10 @@ namespace VesselModuleSaveFramework
 {
     public static class VesselModuleStaticData //store data
     {
+        #region NO_LOCALIZATION
+        // Name of the node returned for a vessel without saved data. Internal identifier, so it must not be translated
+        internal const string EMPTY_NODE = "Empty";
+        #endregion
         private static Dictionary<string, ConfigNode> VesselModuleConfigNodes; //break out each mod using this framework into it's own confignode for ease of use
         private static List<VesselModule> VesselModulesLoaded; //all our currently loaded vesselmodules, aka all vessels currently loaded in flight
 
@@ -113,7 +117,7 @@ namespace VesselModuleSaveFramework
                     return modNode.GetNode(vsm.Vessel.id.ToString());
                 }
             }
-            return new ConfigNode(Localizer.Format("#LOC_SpaceTuxLib_18")); //vessel does not exist
+            return new ConfigNode(VesselModuleStaticData.EMPTY_NODE); //vessel does not exist
         }
 
         public static void RefreshVesselData() //internal load called by this mod, required to ensure the race condition does not cause problems, refresh all data in all loaded VesselModules
