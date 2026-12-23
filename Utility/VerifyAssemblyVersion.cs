@@ -38,7 +38,7 @@ namespace SpaceTuxUtility
         public static bool CheckVersion(string name, int major, int minor, int build, int revision, bool exact = false)
         {
             System.Version sv = new System.Version(major, minor, build, revision);
-            return CheckVersion(name, sv);
+            return CheckVersion(name, sv, exact);
         }
 
         /// <summary>
@@ -93,7 +93,8 @@ namespace SpaceTuxUtility
         {
 
             // Logic courtesy of DMagic
-            var assembly = AssemblyLoader.loadedAssemblies.SingleOrDefault(a => a.assembly.GetName().Name == name);
+            // FirstOrDefault instead of SingleOrDefault: a DLL installed twice must not throw an exception
+            var assembly = AssemblyLoader.loadedAssemblies.FirstOrDefault(a => a.assembly.GetName().Name == name);
             if (assembly != null)
             {
                 string receivedStr;
@@ -136,6 +137,8 @@ namespace SpaceTuxUtility
 
         private static System.Version ParseVersion(string version)
         {
+            if (string.IsNullOrEmpty(version))
+                return new System.Version(0, 0, 0, 0);
             Match m = Regex.Match(version, @"^[vV]?(\d+)(.(\d+)(.(\d+)(.(\d+))?)?)?");
             int major = m.Groups[1].Value.Equals("") ? 0 : Convert.ToInt32(m.Groups[1].Value);
             int minor = m.Groups[3].Value.Equals("") ? 0 : Convert.ToInt32(m.Groups[3].Value);
